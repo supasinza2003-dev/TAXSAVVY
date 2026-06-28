@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คำนวณภาษีรายปี</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F6F2;--surface:#FFFFFF;--surface2:#F0EEE8;--border:#E2DED6;
+  --text:#1A1814;--text2:#6B6660;--text3:#A09C97;
+  --accent:#C84B2F;--accent-light:#FAF0ED;
+  --green:#1A7A4A;--green-light:#EBF5EF;
+  --amber:#B87A00;--amber-light:#FBF5E6;
+  --blue:#1A4A7A;--blue-light:#EBF0F8;
+  --radius:10px;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:'Sarabun',sans-serif;color:var(--text);min-height:100vh;font-size:15px;line-height:1.6}
+
+/* ── Topbar ── */
+.topbar{background:var(--text);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{color:#fff;font-size:16px;font-weight:600;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;flex-shrink:0}
+.logo-year{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#888;font-weight:400;margin-left:4px}
+.nav-tabs{display:flex;gap:4px}
+.nav-tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;color:#888;border:none;background:none;font-family:'Sarabun',sans-serif;transition:all .15s;white-space:nowrap}
+.nav-tab.active{background:#fff;color:var(--text);font-weight:600}
+.nav-tab:hover:not(.active){color:#ccc}
+
+.main{max-width:900px;margin:0 auto;padding:28px 20px 60px;width:100%}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-radius:var(--radius);padding:28px;margin-bottom:24px;border:1px solid var(--border);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),#E87A5A)}
+.hero-label{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;font-family:'Sarabun',sans-serif}
+.hero-title{font-size:26px;font-weight:700;color:var(--text);line-height:1.2;margin-bottom:8px;font-family:'Sarabun',sans-serif}
+.hero-sub{font-size:14px;color:var(--text2);max-width:560px;font-family:'Sarabun',sans-serif}
+
+/* ── Section ── */
+.section{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px;overflow:hidden;box-shadow:var(--shadow)}
+.section-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.section-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.section-title{font-size:15px;font-weight:600;flex:1;font-family:'Sarabun',sans-serif}
+.section-badge{font-size:11px;padding:3px 8px;border-radius:999px;font-weight:500;font-family:'Sarabun',sans-serif}
+.badge-required{background:var(--accent-light);color:var(--accent)}
+.badge-optional{background:var(--surface2);color:var(--text3)}
+.chevron{font-size:12px;color:var(--text3);transition:transform .2s}
+.chevron.open{transform:rotate(180deg)}
+.section-body{padding:20px;display:none}
+.section-body.open{display:block}
+
+/* ── Fields ── */
+.field-group{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.field-group.three{grid-template-columns:1fr 1fr 1fr}
+.field-group.four{grid-template-columns:1fr 1fr 1fr 1fr}
+.field-group.full{grid-template-columns:1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:500;color:var(--text2);font-family:'Sarabun',sans-serif}
+.field .hint{font-size:11px;color:var(--text3);margin-top:2px;font-family:'Sarabun',sans-serif}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-prefix{position:absolute;left:12px;font-size:13px;color:var(--text3);pointer-events:none;font-family:'IBM Plex Mono',monospace}
+.input-wrap input,.input-wrap select{width:100%;padding:9px 12px 9px 28px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:'Sarabun',sans-serif;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s;-moz-appearance:textfield}
+.input-wrap input::-webkit-outer-spin-button,.input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none}
+.input-wrap input:focus,.input-wrap select:focus{border-color:var(--accent);background:#fff}
+.input-wrap.no-prefix input,.input-wrap.no-prefix select{padding-left:12px}
+.input-suffix{position:absolute;right:10px;font-size:12px;color:var(--text3);pointer-events:none;font-family:'Sarabun',sans-serif}
+
+.divider{height:1px;background:var(--border);margin:16px 0}
+.sub-label{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;margin-top:16px;font-family:'Sarabun',sans-serif}
+.sub-label:first-child{margin-top:0}
+
+/* ── Mode toggle (รายเดือน/รายปี) ── */
+.mode-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:4px}
+.mode-btn{flex:1;padding:7px 0;font-size:13px;font-family:'Sarabun',sans-serif;border:none;background:var(--bg);color:var(--text2);cursor:pointer;transition:all .15s;font-weight:500}
+.mode-btn.active{background:var(--accent);color:#fff}
+
+/* ── Alerts ── */
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start;font-family:'Sarabun',sans-serif}
+.alert-info{background:var(--blue-light);color:var(--blue);border:1px solid #C5D5E8}
+.alert-warn{background:var(--amber-light);color:var(--amber);border:1px solid #E5D0A0}
+.alert-ok{background:var(--green-light);color:var(--green);border:1px solid #B5D9C5}
+.alert-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+
+/* ── Result ── */
+.result-panel{background:var(--text);border-radius:var(--radius);padding:28px;margin-bottom:16px;position:relative;overflow:hidden}
+.result-panel::after{content:'';position:absolute;bottom:-20px;right:-20px;width:120px;height:120px;background:var(--accent);opacity:.08;border-radius:50%}
+.result-label{font-size:11px;font-weight:600;letter-spacing:.1em;color:#888;text-transform:uppercase;margin-bottom:6px;font-family:'Sarabun',sans-serif}
+.result-amount{font-family:'IBM Plex Mono',monospace;font-size:38px;font-weight:500;color:#fff;letter-spacing:-1px;margin-bottom:4px}
+.result-amount.red{color:#FF9B7A}
+.result-amount.green{color:#5ED49A}
+.result-sub{font-size:13px;color:#888;margin-bottom:20px;font-family:'Sarabun',sans-serif}
+.result-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.res-item{background:rgba(255,255,255,.05);border-radius:8px;padding:12px}
+.res-item-label{font-size:11px;color:#666;margin-bottom:4px;font-family:'Sarabun',sans-serif}
+.res-item-val{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:#fff}
+.res-item-val.green{color:#5ED49A}
+.res-item-val.red{color:#FF9B7A}
+.res-item-val.amber{color:#FFC85A}
+
+/* ── Breakdown ── */
+.breakdown{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px}
+.breakdown-head{padding:14px 20px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;font-family:'Sarabun',sans-serif}
+.breakdown-row{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;border-bottom:1px solid var(--surface2);font-size:13px;font-family:'Sarabun',sans-serif}
+.breakdown-row:last-child{border:none}
+.breakdown-row.total{font-weight:600;font-size:14px;background:var(--surface2);padding:12px 20px}
+.breakdown-row.deduct{color:var(--green)}
+.breakdown-row.tax-row{color:var(--accent)}
+.brow-val{font-family:'IBM Plex Mono',monospace;font-size:13px}
+
+/* ── Bracket table ── */
+.bracket-table{width:100%;border-collapse:collapse;font-size:13px}
+.bracket-table th{text-align:left;padding:8px 12px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);font-family:'Sarabun',sans-serif}
+.bracket-table td{padding:8px 12px;border-bottom:1px solid var(--surface2);font-family:'Sarabun',sans-serif}
+.bracket-table tr.active-bracket td{background:var(--accent-light);font-weight:500}
+.bracket-table tr.active-bracket td:first-child{border-left:3px solid var(--accent);padding-left:9px}
+
+/* ── Calc button ── */
+.calc-btn{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-size:16px;font-weight:600;cursor:pointer;font-family:'Sarabun',sans-serif;transition:opacity .15s;margin-top:8px}
+.calc-btn:hover{opacity:.88}
+
+/* ── Pages ── */
+.page{display:none}
+.page.active{display:block}
+
+/* ── Investment tabs ── */
+.inv-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.inv-tab{padding:9px 18px;border-radius:8px;border:1px solid var(--border);font-size:14px;font-weight:500;cursor:pointer;background:var(--bg);color:var(--text2);font-family:'Sarabun',sans-serif;transition:all .15s}
+.inv-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
+.inv-tab:hover:not(.active){border-color:var(--accent);color:var(--accent)}
+.inv-page{display:none}
+.inv-page.active{display:block}
+
+/* ── Explain card ── */
+.explain-card{background:var(--surface2);border-radius:10px;padding:16px;margin-bottom:12px;border-left:3px solid var(--accent)}
+.explain-card.green-border{border-left-color:var(--green)}
+.explain-card.blue-border{border-left-color:var(--blue)}
+.explain-card.amber-border{border-left-color:var(--amber)}
+.explain-title{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px;font-family:'Sarabun',sans-serif}
+.explain-text{font-size:13px;color:var(--text2);line-height:1.7;font-family:'Sarabun',sans-serif}
+
+/* ── Live result ── */
+.live-result{background:var(--text);border-radius:var(--radius);padding:20px;margin-top:16px}
+.live-result-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;font-family:'Sarabun',sans-serif}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.live-item{background:rgba(255,255,255,.06);border-radius:8px;padding:12px}
+.live-item-label{font-size:11px;color:#666;margin-bottom:3px;font-family:'Sarabun',sans-serif}
+.live-item-val{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;color:#fff}
+.live-item-val.red{color:#FF9B7A}
+.live-item-val.green{color:#5ED49A}
+.live-total{margin-top:12px;padding:14px;background:rgba(200,75,47,.15);border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+.live-total-label{font-size:13px;color:#aaa;font-family:'Sarabun',sans-serif}
+.live-total-val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:#FF9B7A}
+
+/* ── Tips ── */
+.tips-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tip-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.tip-card-icon{font-size:22px;margin-bottom:8px}
+.tip-card-title{font-size:14px;font-weight:600;margin-bottom:4px;font-family:'Sarabun',sans-serif}
+.tip-card-text{font-size:13px;color:var(--text2);line-height:1.6;font-family:'Sarabun',sans-serif}
+.tip-card-save{font-size:12px;font-weight:600;color:var(--green);margin-top:8px;display:inline-block;background:var(--green-light);padding:3px 9px;border-radius:999px;font-family:'Sarabun',sans-serif}
+
+/* ── Chart ── */
+.chart-wrap{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.chart-title{font-size:14px;font-weight:600;margin-bottom:4px;font-family:'Sarabun',sans-serif}
+.chart-sub{font-size:12px;color:var(--text3);margin-bottom:14px;font-family:'Sarabun',sans-serif}
+
+/* ── Parent info box ── */
+.parent-info{background:var(--amber-light);border:1px solid #E5D0A0;border-radius:8px;padding:12px 14px;margin-top:8px;font-size:12px;line-height:1.8;color:var(--amber);font-family:'Sarabun',sans-serif}
+
+@media(max-width:640px){
+  .field-group,.field-group.three,.field-group.four{grid-template-columns:1fr}
+  .result-grid{grid-template-columns:1fr 1fr}
+  .live-grid{grid-template-columns:1fr 1fr}
+  .tips-grid{grid-template-columns:1fr}
+  .inv-tabs{flex-wrap:wrap}
+  .result-amount{font-size:28px}
+  .nav-tab{font-size:11px;padding:5px 8px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    คำนวณภาษี
+    <span class="logo-year">รายปี</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goPage('income',this)">💰 เงินได้ + หักลด</button>
+    <button class="nav-tab" onclick="goPage('invest',this)">📈 การลงทุน</button>
+    <button class="nav-tab" onclick="goPage('tips',this)">🛡️ ประหยัดภาษี</button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ══ PAGE: INCOME ══ -->
+<div class="page active" id="page-income">
+  <div class="hero">
+    <div class="hero-label">ภาษีเงินได้บุคคลธรรมดา</div>
+    <div class="hero-title">กรอกรายได้ แล้วรู้ทันทีว่าต้องจ่ายเท่าไร</div>
+    <div class="hero-sub">ครอบคลุมทุกแหล่งเงินได้ — เงินเดือน Freelance ดอกเบี้ย ค่าเช่า และรายได้อื่นๆ</div>
+  </div>
+
+  <!-- หมวด 1: รายได้ -->
+  <div class="section" id="sec-income">
+    <div class="section-head" onclick="toggleSec('sec-income')">
+      <div class="section-icon" style="background:#FEF0EB">💰</div>
+      <div class="section-title">รายได้ทั้งปี</div>
+      <span class="section-badge badge-required">จำเป็น</span>
+      <span class="chevron open" id="chev-sec-income">▾</span>
+    </div>
+    <div class="section-body open" id="body-sec-income">
+
+      <div class="sub-label">เงินเดือน / ค่าจ้าง (เงินได้ประเภทที่ 1)</div>
+      <div class="field-group">
+        <div class="field">
+          <label>เงินเดือนต่อเดือน</label>
+          <div class="input-wrap">
+            <span class="input-prefix">฿</span>
+            <input type="number" id="salary_monthly" placeholder="0" oninput="syncSalary('monthly')">
+            <span class="input-suffix">/ เดือน</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>เงินเดือนรวมทั้งปี</label>
+          <div class="input-wrap">
+            <span class="input-prefix">฿</span>
+            <input type="number" id="salary_annual" placeholder="คำนวณอัตโนมัติ" oninput="syncSalary('annual')">
+          </div>
+          <span class="hint">กรอกตัวใดตัวหนึ่ง ระบบจะคำนวณให้อัตโนมัติ</span>
+        </div>
+      </div>
+      <div class="field-group three">
+        <div class="field">
+          <label>โบนัส / ค่าคอมมิชชั่น</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="bonus" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label>ค่าล่วงเวลา (OT)</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="overtime" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label>กองทุนสำรองเลี้ยงชีพ (PVD)</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="pvd" placeholder="0"></div>
+          <span class="hint">หักออกจากเงินเดือนก่อนได้รับ</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sub-label">รายได้อิสระ / Freelance (เงินได้ประเภทที่ 2/6/8)</div>
+      <div class="field-group">
+        <div class="field">
+          <label>รายได้ Freelance ทั้งปี</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="freelance" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label>ประเภท Freelance</label>
+          <div class="input-wrap no-prefix">
+            <select id="freelance_type">
+              <option value="40b">รับจ้างทำงาน / ค่าคอมฯ (หักได้ 50% สูงสุด 1แสน)</option>
+              <option value="40_other">วิชาชีพอิสระ เช่น หมอ บัญชี กฎหมาย (หักได้ 30%)</option>
+              <option value="40_6">ค่าเช่าทรัพย์สิน (หักได้ตามประเภท)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sub-label">รายได้อื่นๆ</div>
+      <div class="field-group three">
+        <div class="field">
+          <label>ดอกเบี้ยเงินฝาก / หุ้นกู้</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="interest" placeholder="0"></div>
+          <span class="hint">กรณีถูกหัก ณ ที่จ่าย 15% แล้ว</span>
+        </div>
+        <div class="field">
+          <label>เงินปันผลหุ้นไทย</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="dividend_th" placeholder="0"></div>
+          <span class="hint">ถูกหัก ณ ที่จ่าย 10% แล้ว</span>
+        </div>
+        <div class="field">
+          <label>เงินปันผลกองทุนรวม</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="dividend_fund" placeholder="0"></div>
+          <span class="hint">ถูกหัก ณ ที่จ่าย 10% แล้ว</span>
+        </div>
+      </div>
+      <div class="field-group full">
+        <div class="field">
+          <label>ค่าเช่าอสังหาริมทรัพย์</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="rental" placeholder="0"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หมวด 2: ค่าลดหย่อน -->
+  <div class="section" id="sec-deduct">
+    <div class="section-head" onclick="toggleSec('sec-deduct')">
+      <div class="section-icon" style="background:#EBF5EF">🧾</div>
+      <div class="section-title">ค่าลดหย่อน</div>
+      <span class="section-badge badge-optional">ยิ่งกรอก ยิ่งลดภาษี</span>
+      <span class="chevron open" id="chev-sec-deduct">▾</span>
+    </div>
+    <div class="section-body open" id="body-sec-deduct">
+
+      <div class="sub-label">ลดหย่อนส่วนตัวและครอบครัว</div>
+      <div class="field-group three">
+        <div class="field">
+          <label>ลดหย่อนส่วนตัว</label>
+          <div class="input-wrap">
+            <span class="input-prefix">฿</span>
+            <input type="number" value="60000" readonly style="background:#F0EEE8;cursor:not-allowed">
+          </div>
+          <span class="hint">กฎหมายกำหนดคงที่ 60,000 บาท</span>
+        </div>
+        <div class="field">
+          <label>คู่สมรส (ไม่มีรายได้)</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="spouse" placeholder="0" max="60000"></div>
+          <span class="hint">สูงสุด 60,000 บาท</span>
+        </div>
+        <div class="field">
+          <label>จำนวนบุตร</label>
+          <div class="input-wrap no-prefix">
+            <select id="children">
+              <option value="0">ไม่มีบุตร</option>
+              <option value="1">1 คน (+30,000 บาท)</option>
+              <option value="2">2 คน (+60,000 บาท)</option>
+              <option value="3">3 คน (+90,000 บาท)</option>
+              <option value="4">4 คน+ (+120,000 บาท)</option>
+            </select>
+          </div>
+          <span class="hint">ลดหย่อนได้คนละ 30,000 บาท</span>
+        </div>
+      </div>
+
+      <!-- บิดา/มารดา — ชัดเจนเรื่องรายเดือน/รายปี -->
+      <div class="divider"></div>
+      <div class="sub-label">อุปการะเลี้ยงดูบิดา / มารดา</div>
+      <div class="alert alert-info">
+        <span class="alert-icon">ℹ️</span>
+        <div>ลดหย่อนได้ <strong>คนละ 30,000 บาท/ปี</strong> สูงสุด 4 คน (บิดา-มารดาของตนเอง และของคู่สมรส) บิดา/มารดาต้องมีอายุ 60 ปีขึ้นไป และมีรายได้ไม่เกิน 30,000 บาท/ปี</div>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <label>จำนวนบิดา/มารดาที่เข้าเงื่อนไข</label>
+          <div class="input-wrap no-prefix">
+            <select id="parent_count" onchange="updateParentInfo()">
+              <option value="0">ไม่มี / ไม่เข้าเงื่อนไข</option>
+              <option value="1">1 คน → ลดหย่อน 30,000 บาท/ปี</option>
+              <option value="2">2 คน → ลดหย่อน 60,000 บาท/ปี</option>
+              <option value="3">3 คน → ลดหย่อน 90,000 บาท/ปี</option>
+              <option value="4">4 คน → ลดหย่อน 120,000 บาท/ปี</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>ยอดลดหย่อนบิดา/มารดา (คำนวณอัตโนมัติ)</label>
+          <div class="input-wrap">
+            <span class="input-prefix">฿</span>
+            <input type="number" id="parent_total" readonly style="background:#F0EEE8;cursor:not-allowed" value="0">
+            <span class="input-suffix">/ ปี</span>
+          </div>
+          <span class="hint" id="parent-hint-txt">เป็นยอดรายปี ไม่ต้องกรอกเพิ่ม</span>
+        </div>
+      </div>
+
+      <div class="field-group three">
+        <div class="field">
+          <label>ค่าฝากครรภ์ / คลอดบุตร</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="maternity" placeholder="0" max="60000"></div>
+          <span class="hint">จ่ายตามจริง สูงสุด 60,000 บาท</span>
+        </div>
+        <div class="field">
+          <label>อุปการะผู้พิการ / ทุพพลภาพ</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="disabled" placeholder="0"></div>
+          <span class="hint">คนละ 60,000 บาท</span>
+        </div>
+        <div class="field">
+          <label>เบี้ยประกันสุขภาพบิดา/มารดา</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="parent_health_ins" placeholder="0" max="15000"></div>
+          <span class="hint">สูงสุด 15,000 บาท</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sub-label">การออมและการลงทุน</div>
+      <div class="field-group three">
+        <div class="field">
+          <label>ประกันสังคม (มาตรา 33)</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="sso" placeholder="0" max="9000" value="9000"></div>
+          <span class="hint">สูงสุด 9,000 บาท/ปี (750 บาท/เดือน)</span>
+        </div>
+        <div class="field">
+          <label>เบี้ยประกันชีวิตทั่วไป</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="life_ins" placeholder="0" max="100000"></div>
+          <span class="hint">สูงสุด 100,000 บาท/ปี</span>
+        </div>
+        <div class="field">
+          <label>เบี้ยประกันสุขภาพตนเอง</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="health_ins" placeholder="0" max="25000"></div>
+          <span class="hint">สูงสุด 25,000 บาท (รวมประกันชีวิตไม่เกิน 100,000)</span>
+        </div>
+      </div>
+      <div class="field-group three">
+        <div class="field">
+          <label>กองทุน RMF</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="rmf" placeholder="0"></div>
+          <span class="hint">ไม่เกิน 30% รายได้ รวมกลุ่มเกษียณไม่เกิน 500,000</span>
+        </div>
+        <div class="field">
+          <label>กองทุน SSF</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="ssf" placeholder="0" max="200000"></div>
+          <span class="hint">ไม่เกิน 30% รายได้ สูงสุด 200,000 บาท</span>
+        </div>
+        <div class="field">
+          <label>กบข. / กอช. / กองทุนครู</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="gpf" placeholder="0"></div>
+          <span class="hint">รวมกลุ่มเกษียณไม่เกิน 500,000 บาท</span>
+        </div>
+      </div>
+      <div class="field-group three">
+        <div class="field">
+          <label>กองทุน ThaiESG</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="thaiesg" placeholder="0" max="300000"></div>
+          <span class="hint">ไม่เกิน 30% รายได้ สูงสุด 300,000 บาท</span>
+        </div>
+        <div class="field">
+          <label>ดอกเบี้ยกู้ยืมซื้อบ้าน</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="home_interest" placeholder="0" max="100000"></div>
+          <span class="hint">จ่ายตามจริง สูงสุด 100,000 บาท/ปี</span>
+        </div>
+        <div class="field">
+          <label>Easy E-Receipt / ช้อปดีมีคืน</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="easy_ereceipt" placeholder="0" max="50000"></div>
+          <span class="hint">สูงสุด 50,000 บาท</span>
+        </div>
+      </div>
+      <div class="field-group full">
+        <div class="field">
+          <label>เงินบริจาคทั่วไป</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="donate" placeholder="0"></div>
+          <span class="hint">หักได้ตามจริง ไม่เกิน 10% ของรายได้สุทธิก่อนบริจาค</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หมวด 3: ภาษีที่ถูกหัก -->
+  <div class="section" id="sec-withhold">
+    <div class="section-head" onclick="toggleSec('sec-withhold')">
+      <div class="section-icon" style="background:#EBF0F8">🏦</div>
+      <div class="section-title">ภาษีที่ถูกหักไปแล้ว</div>
+      <span class="section-badge badge-optional">เพื่อดูยอดจ่ายจริง / ได้คืน</span>
+      <span class="chevron" id="chev-sec-withhold">▾</span>
+    </div>
+    <div class="section-body" id="body-sec-withhold">
+      <div class="alert alert-info">
+        <span class="alert-icon">ℹ️</span>
+        กรอกส่วนนี้เพื่อรู้ว่าต้องจ่ายภาษีเพิ่มหรือได้เงินคืนจาก สรรพากร เมื่อยื่น ภ.ง.ด. 90/91
+      </div>
+      <div class="field-group three">
+        <div class="field">
+          <label>ภาษีหัก ณ ที่จ่าย จากเงินเดือน</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="wht_salary" placeholder="0"></div>
+          <span class="hint">ดูจากใบ 50 ทวิ ของนายจ้าง</span>
+        </div>
+        <div class="field">
+          <label>ภาษีหัก ณ ที่จ่าย จาก Freelance</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="wht_freelance" placeholder="0"></div>
+          <span class="hint">โดยปกติ 3% ของค่าจ้างที่ได้รับ</span>
+        </div>
+        <div class="field">
+          <label>ภาษีหัก ณ ที่จ่าย จากดอกเบี้ย</label>
+          <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="wht_interest" placeholder="0"></div>
+          <span class="hint">15% ของดอกเบี้ยที่ได้รับ</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">คำนวณภาษี →</button>
+
+  <!-- ผลลัพธ์ -->
+  <div id="result-area" style="display:none;margin-top:24px">
+    <div class="result-panel">
+      <div class="result-label">ภาษีที่ต้องชำระทั้งปี</div>
+      <div class="result-amount" id="result-tax">฿0</div>
+      <div class="result-sub" id="result-sub"></div>
+      <div class="result-grid">
+        <div class="res-item">
+          <div class="res-item-label">รายได้สุทธิที่ต้องเสียภาษี</div>
+          <div class="res-item-val" id="res-netincome">—</div>
+        </div>
+        <div class="res-item">
+          <div class="res-item-label">ค่าลดหย่อนรวม</div>
+          <div class="res-item-val green" id="res-deduction">—</div>
+        </div>
+        <div class="res-item">
+          <div class="res-item-label">ต้องจ่ายเพิ่ม / ได้คืน</div>
+          <div class="res-item-val amber" id="res-balance">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="breakdown" id="breakdown-table"></div>
+
+    <!-- กราฟ -->
+    <div class="section" id="sec-charts" style="margin-bottom:16px">
+      <div class="section-head" onclick="toggleSec('sec-charts')">
+        <div class="section-icon" style="background:#EBF0F8">📊</div>
+        <div class="section-title">กราฟแสดงสัดส่วนการเงิน</div>
+        <span class="chevron open" id="chev-sec-charts">▾</span>
+      </div>
+      <div class="section-body open" id="body-sec-charts">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+          <div class="chart-wrap" style="margin:0">
+            <div class="chart-title">🥧 สัดส่วนรายได้ทั้งหมด</div>
+            <div class="chart-sub">ภาษี vs ลดหย่อน vs เงินคงเหลือ</div>
+            <div style="position:relative;height:200px"><canvas id="chartDonut"></canvas></div>
+            <div id="donut-legend" style="margin-top:12px;display:flex;flex-direction:column;gap:5px;font-size:11px;font-family:'Sarabun',sans-serif"></div>
+          </div>
+          <div class="chart-wrap" style="margin:0">
+            <div class="chart-title">📶 ภาษีแต่ละขั้นบันได</div>
+            <div class="chart-sub">ยอดภาษีในแต่ละช่วงรายได้</div>
+            <div style="position:relative;height:200px"><canvas id="chartBar"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">📋 สัดส่วนค่าลดหย่อนแต่ละประเภท</div>
+          <div class="chart-sub">เปรียบเทียบว่าแต่ละรายการช่วยลดภาษีได้มากแค่ไหน</div>
+          <div style="position:relative;height:180px"><canvas id="chartDeduct"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ตารางขั้นบันได -->
+    <div class="section" id="sec-brackets" style="margin-bottom:16px">
+      <div class="section-head" onclick="toggleSec('sec-brackets')">
+        <div class="section-icon" style="background:#FEF0EB">🔢</div>
+        <div class="section-title">ฐานภาษีที่ใช้คำนวณ (ขั้นบันได)</div>
+        <span class="chevron" id="chev-sec-brackets">▾</span>
+      </div>
+      <div class="section-body" id="body-sec-brackets">
+        <table class="bracket-table" id="bracket-table-el"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE: INVEST ══ -->
+<div class="page" id="page-invest">
+  <div class="hero">
+    <div class="hero-label">ภาษีจากการลงทุน</div>
+    <div class="hero-title">หุ้น กองทุน ดอกเบี้ย — ภาษีเท่าไร?</div>
+    <div class="hero-sub">ครอบคลุมหุ้นสหรัฐฯ หุ้นไทย และกองทุนลดหย่อนภาษี</div>
+  </div>
+
+  <div class="inv-tabs">
+    <button class="inv-tab active" onclick="setInvTab('us',this)">🇺🇸 หุ้นสหรัฐฯ</button>
+    <button class="inv-tab" onclick="setInvTab('th',this)">🇹🇭 หุ้นไทย</button>
+    <button class="inv-tab" onclick="setInvTab('fund',this)">📦 SSF / RMF / ThaiESG</button>
+  </div>
+
+  <!-- US Stocks -->
+  <div class="inv-page active" id="inv-us">
+    <div class="alert alert-warn">
+      <span class="alert-icon">⚠️</span>
+      <div>หุ้นสหรัฐฯ มีภาษี 2 ส่วน: <strong>(1) Withholding Tax 15%</strong> ของเงินปันผล หักที่อเมริกาทันที <strong>(2) กำไรจากการขาย (Capital Gain)</strong> ต้องนำรวมรายได้ยื่น ภ.ง.ด. 90 ในปีถัดไป</div>
+    </div>
+
+    <div class="section" id="sec-us-cg">
+      <div class="section-head" onclick="toggleSec('sec-us-cg')">
+        <div class="section-icon" style="background:#EBF0F8">💹</div>
+        <div class="section-title">กำไรจากการขายหุ้น (Capital Gain)</div>
+        <span class="chevron open" id="chev-sec-us-cg">▾</span>
+      </div>
+      <div class="section-body open" id="body-sec-us-cg">
+        <div class="field-group">
+          <div class="field">
+            <label>ราคาขายรวมทั้งปี (Proceeds)</label>
+            <div class="input-wrap"><span class="input-prefix">$</span><input type="number" id="us_proceeds" placeholder="0" oninput="calcUSstock()"></div>
+          </div>
+          <div class="field">
+            <label>ต้นทุนรวม (Cost Basis)</label>
+            <div class="input-wrap"><span class="input-prefix">$</span><input type="number" id="us_cost" placeholder="0" oninput="calcUSstock()"></div>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label>อัตราแลกเปลี่ยน USD/THB ณ วันขาย</label>
+            <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="fx_rate" value="35.5" oninput="calcUSstock()"></div>
+            <span class="hint">ใช้อัตราเฉลี่ย ณ วันที่ขายแต่ละครั้ง</span>
+          </div>
+          <div class="field">
+            <label>รายได้อื่นๆ รวมทั้งปี (เพื่อคำนวณฐานภาษี)</label>
+            <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="us_other_income" placeholder="0" oninput="calcUSstock()"></div>
+          </div>
+        </div>
+        <div id="us-gain-result"></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-us-div">
+      <div class="section-head" onclick="toggleSec('sec-us-div')">
+        <div class="section-icon" style="background:#FBF5E6">💵</div>
+        <div class="section-title">เงินปันผลหุ้นสหรัฐฯ (US Dividend)</div>
+        <span class="chevron open" id="chev-sec-us-div">▾</span>
+      </div>
+      <div class="section-body open" id="body-sec-us-div">
+        <div class="field-group">
+          <div class="field">
+            <label>เงินปันผลที่ได้รับ (USD)</label>
+            <div class="input-wrap"><span class="input-prefix">$</span><input type="number" id="us_div" placeholder="0" oninput="calcUSdiv()"></div>
+          </div>
+          <div class="field">
+            <label>Withholding Tax ที่ถูกหักแล้ว (15%)</label>
+            <div class="input-wrap"><span class="input-prefix">$</span><input type="number" id="us_div_wht" placeholder="คำนวณอัตโนมัติ" readonly style="background:#F0EEE8"></div>
+            <span class="hint">15% ตามสนธิสัญญาภาษีไทย-สหรัฐฯ</span>
+          </div>
+        </div>
+        <div id="us-div-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thai Stocks -->
+  <div class="inv-page" id="inv-th">
+    <div class="alert alert-ok">
+      <span class="alert-icon">✅</span>
+      <strong>กำไรจากการขายหุ้นในตลาดหลักทรัพย์ไทย ได้รับยกเว้นภาษี</strong> แต่เงินปันผลต้องเสียภาษี 10%
+    </div>
+    <div class="section" id="sec-th-div">
+      <div class="section-head" onclick="toggleSec('sec-th-div')">
+        <div class="section-icon" style="background:#EBF5EF">🇹🇭</div>
+        <div class="section-title">เงินปันผลหุ้นไทย / กองทุนรวม</div>
+        <span class="chevron open" id="chev-sec-th-div">▾</span>
+      </div>
+      <div class="section-body open" id="body-sec-th-div">
+        <div class="field-group">
+          <div class="field">
+            <label>เงินปันผลหุ้นไทยทั้งปี (ก่อนหักภาษี)</label>
+            <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="th_div" placeholder="0" oninput="calcTHdiv()"></div>
+            <span class="hint">บริษัทหักภาษี 10% ไว้ก่อนแล้ว</span>
+          </div>
+          <div class="field">
+            <label>ภาษีที่ถูกหัก 10%</label>
+            <div class="input-wrap"><span class="input-prefix">฿</span><input type="number" id="th_div_wht" placeholder="คำนวณอัตโนมัติ" readonly style="background:#F0EEE8"></div>
+          </div>
+        </div>
+        <div id="th-div-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Funds -->
+  <div class="inv-page" id="inv-fund">
+    <div class="alert alert-info">
+      <span class="alert-icon">💡</span>
+      SSF / RMF / ThaiESG ไม่เสียภาษีกำไรและปันผล <strong>เมื่อถือครบเงื่อนไข</strong> และยังนำมาลดหย่อนภาษีรายได้ได้ด้วย
+    </div>
+    <div class="section" id="sec-fund-table">
+      <div class="section-head" onclick="toggleSec('sec-fund-table')">
+        <div class="section-icon" style="background:#FBF5E6">📦</div>
+        <div class="section-title">ตารางเปรียบเทียบกองทุนลดหย่อน</div>
+        <span class="chevron open" id="chev-sec-fund-table">▾</span>
+      </div>
+      <div class="section-body open" id="body-sec-fund-table">
+        <div style="overflow-x:auto">
+          <table class="bracket-table">
+            <thead><tr><th>กองทุน</th><th>ลดหย่อนสูงสุด</th><th>เงื่อนไขการถือ</th><th>ภาษีเมื่อขาย</th></tr></thead>
+            <tbody>
+              <tr><td><strong>SSF</strong> (กองทุนรวมเพื่อการออม)</td><td>30% รายได้ / 200,000 บาท</td><td>ถือ 10 ปีปฏิทิน</td><td>ยกเว้น</td></tr>
+              <tr><td><strong>RMF</strong> (กองทุนรวมเพื่อการเลี้ยงชีพ)</td><td>30% รายได้ รวม PVD/กบข. ไม่เกิน 500,000</td><td>ถือถึงอายุ 55 ปี + ถือ 5 ปีขึ้นไป</td><td>ยกเว้น</td></tr>
+              <tr><td><strong>ThaiESG</strong> (กองทุนเพื่อความยั่งยืน)</td><td>30% รายได้ / 300,000 บาท</td><td>ถือ 8 ปีปฏิทิน</td><td>ยกเว้น</td></tr>
+              <tr><td><strong>LTF</strong> (กองทุนระยะยาว — เก่า)</td><td>ปิดรับแล้ว</td><td>ถือ 7 ปีปฏิทิน</td><td>ยกเว้น</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert alert-warn" style="margin-top:12px">
+          <span class="alert-icon">⚠️</span>
+          วงเงินลดหย่อนกลุ่มเกษียณ (RMF + PVD + กบข. + กอช.) <strong>รวมกันสูงสุด 500,000 บาท</strong> ไม่ใช่แยกกัน
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE: TIPS ══ -->
+<div class="page" id="page-tips">
+  <div class="hero">
+    <div class="hero-label">วางแผนภาษี</div>
+    <div class="hero-title">ประหยัดภาษีอย่างถูกกฎหมาย</div>
+    <div class="hero-sub">ค่าลดหย่อนที่คนมักลืมใช้ รวมไว้ให้ครบ</div>
+  </div>
+  <div class="tips-grid" id="tips-grid"></div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ── Page nav ──
+function goPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ── Section toggle ──
+function toggleSec(id){
+  const body=document.getElementById('body-'+id);
+  const chev=document.getElementById('chev-'+id);
+  const open=body.classList.toggle('open');
+  if(chev)chev.classList.toggle('open',open);
+}
+
+// ── Invest tabs ──
+function setInvTab(id,btn){
+  document.querySelectorAll('.inv-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.inv-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('inv-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ── Helpers ──
+function num(id){return parseFloat(document.getElementById(id)?.value)||0;}
+function fmt(n){return '฿'+Math.abs(n).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:0});}
+function fmtU(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+// ── Sync salary ──
+function syncSalary(from){
+  if(from==='monthly'){
+    const m=num('salary_monthly');
+    if(m>0)document.getElementById('salary_annual').value=Math.round(m*12);
+  } else {
+    const a=num('salary_annual');
+    if(a>0)document.getElementById('salary_monthly').value=Math.round(a/12);
+  }
+}
+
+// ── Parent dropdown → auto fill total ──
+function updateParentInfo(){
+  const cnt=parseInt(document.getElementById('parent_count').value)||0;
+  const total=cnt*30000;
+  document.getElementById('parent_total').value=total;
+  document.getElementById('parent-hint-txt').textContent=
+    cnt>0?`${cnt} คน × 30,000 บาท/ปี = ${total.toLocaleString('th-TH')} บาท/ปี`:'เป็นยอดรายปี ไม่ต้องกรอกเพิ่ม';
+}
+
+// ── MAIN CALCULATE ──
+function calculate(){
+  // รายได้รวม
+  const salary=Math.max(num('salary_annual'),num('salary_monthly')*12)+num('bonus')+num('overtime');
+  const pvd_income=num('pvd');
+  const freelance=num('freelance');
+  const ftype=document.getElementById('freelance_type').value;
+  const rental=num('rental');
+  const interest=num('interest');
+  const div_th=num('dividend_th');
+  const div_fund=num('dividend_fund');
+  const grossIncome=salary+freelance+rental;
+
+  // ค่าใช้จ่าย
+  const exp_salary=Math.min(salary*0.5,100000);
+  let exp_freelance=0;
+  if(ftype==='40b') exp_freelance=Math.min(freelance*0.5,100000);
+  else if(ftype==='40_other') exp_freelance=freelance*0.3;
+  else if(ftype==='40_6') exp_freelance=Math.min(rental*0.3,rental);
+  const exp_rental=rental>0?Math.min(rental*0.3,rental):0;
+  const totalExpense=exp_salary+exp_freelance+(rental>0?exp_rental:0);
+  const afterExpense=Math.max(0,grossIncome-totalExpense);
+
+  // ค่าลดหย่อน
+  const personal=60000;
+  const spouse=Math.min(num('spouse'),60000);
+  const children=(parseInt(document.getElementById('children').value)||0)*30000;
+  const parent_allow=num('parent_total'); // auto from dropdown
+  const maternity=Math.min(num('maternity'),60000);
+  const disabled=num('disabled');
+  const parent_health=Math.min(num('parent_health_ins'),15000);
+  const sso=Math.min(num('sso'),9000);
+  const life_ins=Math.min(num('life_ins'),100000);
+  const health_ins=Math.min(num('health_ins'),25000);
+  const ssf=Math.min(num('ssf'),200000);
+  const rmf=num('rmf');
+  const gpf=num('gpf');
+  const pvd=num('pvd');
+  const thaiesg=Math.min(num('thaiesg'),300000);
+  const home_interest=Math.min(num('home_interest'),100000);
+  const easy_ereceipt=Math.min(num('easy_ereceipt'),50000);
+  const donate_raw=num('donate');
+
+  // cap กลุ่มเกษียณ (RMF+PVD+กบข รวม 500,000)
+  const retire_group=Math.min(rmf+pvd+gpf,Math.min(grossIncome*0.3,500000));
+  const ssf_capped=Math.min(ssf,Math.min(grossIncome*0.3,200000));
+  const thaiesg_capped=Math.min(thaiesg,Math.min(grossIncome*0.3,300000));
+
+  const subtotalDeduct=personal+spouse+children+parent_allow+maternity+disabled
+    +parent_health+sso+life_ins+health_ins+ssf_capped+retire_group
+    +thaiesg_capped+home_interest+easy_ereceipt;
+  const netBeforeDonate=Math.max(0,afterExpense-subtotalDeduct);
+  const donate=Math.min(donate_raw,netBeforeDonate*0.1);
+  const allDeductions=subtotalDeduct+donate;
+  const netIncome=Math.max(0,afterExpense-allDeductions);
+
+  // คำนวณภาษีขั้นบันได
+  const brackets=[
+    {min:0,max:150000,rate:0},
+    {min:150000,max:300000,rate:0.05},
+    {min:300000,max:500000,rate:0.10},
+    {min:500000,max:750000,rate:0.15},
+    {min:750000,max:1000000,rate:0.20},
+    {min:1000000,max:2000000,rate:0.25},
+    {min:2000000,max:5000000,rate:0.30},
+    {min:5000000,max:Infinity,rate:0.35},
+  ];
+  let taxTotal=0;
+  const bracketDetails=[];
+  for(const b of brackets){
+    if(netIncome<=b.min)break;
+    const taxable=Math.min(netIncome,b.max)-b.min;
+    const taxAmt=taxable*b.rate;
+    taxTotal+=taxAmt;
+    bracketDetails.push({...b,taxable,taxAmt,isActive:netIncome>b.min});
+  }
+
+  const wht=num('wht_salary')+num('wht_freelance')+num('wht_interest');
+  const balance=taxTotal-wht;
+
+  // แสดงผล
+  document.getElementById('result-area').style.display='block';
+  setTimeout(()=>document.getElementById('result-area').scrollIntoView({behavior:'smooth',block:'start'}),50);
+
+  const taxEl=document.getElementById('result-tax');
+  taxEl.textContent=fmt(taxTotal);
+  taxEl.className='result-amount '+(taxTotal===0?'green':'red');
+
+  let subTxt='';
+  if(taxTotal===0) subTxt='🎉 รายได้สุทธิไม่ถึงเกณฑ์เสียภาษี (ต่ำกว่า 150,000 บาท)';
+  else{
+    const effRate=netIncome>0?(taxTotal/netIncome*100).toFixed(1):0;
+    const topRate=(bracketDetails.filter(b=>b.taxAmt>0).pop()?.rate*100||0).toFixed(0);
+    subTxt=`อัตราภาษีเฉลี่ย ${effRate}% | ฐานภาษีสูงสุด ${topRate}%`;
+  }
+  document.getElementById('result-sub').textContent=subTxt;
+  document.getElementById('res-netincome').textContent=fmt(netIncome);
+  document.getElementById('res-deduction').textContent=fmt(allDeductions);
+
+  const balEl=document.getElementById('res-balance');
+  if(wht===0){balEl.textContent='(กรอกภาษีหัก ณ ที่จ่ายเพื่อดู)';balEl.className='res-item-val amber';}
+  else if(balance>0){balEl.textContent='จ่ายเพิ่ม '+fmt(balance);balEl.className='res-item-val red';}
+  else{balEl.textContent='ได้คืน '+fmt(Math.abs(balance));balEl.className='res-item-val green';}
+
+  // Breakdown
+  document.getElementById('breakdown-table').innerHTML=`
+    <div class="breakdown-head">สรุปการคำนวณทีละขั้น</div>
+    <div class="breakdown-row"><span>รายได้รวมทั้งปี</span><span class="brow-val">${fmt(grossIncome)}</span></div>
+    <div class="breakdown-row deduct"><span>− ค่าใช้จ่ายที่หักได้</span><span class="brow-val">− ${fmt(totalExpense)}</span></div>
+    <div class="breakdown-row total"><span>รายได้หลังหักค่าใช้จ่าย</span><span class="brow-val">${fmt(afterExpense)}</span></div>
+    <div class="breakdown-row deduct"><span>− ค่าลดหย่อนรวมทั้งหมด</span><span class="brow-val">− ${fmt(allDeductions)}</span></div>
+    <div class="breakdown-row total"><span>รายได้สุทธิที่ต้องเสียภาษี</span><span class="brow-val">${fmt(netIncome)}</span></div>
+    <div class="breakdown-row tax-row"><span>ภาษีที่ต้องชำระ (คำนวณแบบขั้นบันได)</span><span class="brow-val">${fmt(taxTotal)}</span></div>
+    ${wht>0?`<div class="breakdown-row deduct"><span>− ภาษีที่ถูกหัก ณ ที่จ่ายแล้ว</span><span class="brow-val">− ${fmt(wht)}</span></div>
+    <div class="breakdown-row total"><span>${balance>=0?'ภาษีที่ต้องจ่ายเพิ่ม':'ภาษีที่ได้รับคืน'}</span><span class="brow-val">${balance>=0?fmt(balance):'+ '+fmt(Math.abs(balance))}</span></div>`:''}`;
+
+  // Bracket table
+  document.getElementById('bracket-table-el').innerHTML=`
+    <thead><tr><th>ช่วงรายได้สุทธิ (บาท)</th><th>อัตราภาษี</th><th>รายได้ในช่วงนี้</th><th>ภาษีในช่วงนี้</th></tr></thead>
+    <tbody>${bracketDetails.map(b=>`
+      <tr class="${b.isActive&&b.taxAmt>0?'active-bracket':''}">
+        <td>${b.min.toLocaleString()} – ${b.max===Infinity?'ขึ้นไป':b.max.toLocaleString()}</td>
+        <td>${(b.rate*100).toFixed(0)}%${b.rate===0?' (ยกเว้น)':''}</td>
+        <td>${b.taxable>0?fmt(b.taxable):'—'}</td>
+        <td>${b.taxAmt>0?fmt(b.taxAmt):b.isActive?'ยกเว้น':'—'}</td>
+      </tr>`).join('')}</tbody>`;
+
+  // Charts
+  setTimeout(()=>renderCharts({
+    grossIncome,totalExpense,allDeductions,taxTotal,netIncome,
+    personal,spouse,children,parent_allow,maternity,disabled,parent_health,
+    sso,life_ins,health_ins,ssf_capped,retire_group,thaiesg_capped,
+    home_interest,donate,easy_ereceipt
+  }),80);
+}
+
+// ── Charts ──
+let donutChart=null,barChart=null,deductChart=null;
+
+function renderCharts(d){
+  const remaining=Math.max(0,d.grossIncome-d.taxTotal-d.allDeductions-d.totalExpense);
+  const palette=['#1A4A7A','#1A7A4A','#B87A00','#C84B2F','#6B3FA0','#1A7A6A','#7A4A1A','#4A7A1A','#7A1A4A','#1A6A7A','#4A1A7A','#7A6A1A','#1A6A5A'];
+
+  // Donut
+  if(donutChart)donutChart.destroy();
+  const dCtx=document.getElementById('chartDonut').getContext('2d');
+  const dLabels=['เงินคงเหลือ','ภาษีที่จ่าย','ค่าลดหย่อน','ค่าใช้จ่ายที่หักได้'];
+  const dVals=[remaining,d.taxTotal,d.allDeductions,d.totalExpense];
+  const dColors=['#1A7A4A','#C84B2F','#1A4A7A','#B87A00'];
+  const fl=[],fv=[],fc=[];
+  dLabels.forEach((l,i)=>{if(dVals[i]>0){fl.push(l);fv.push(dVals[i]);fc.push(dColors[i]);}});
+  donutChart=new Chart(dCtx,{type:'doughnut',data:{labels:fl,datasets:[{data:fv,backgroundColor:fc,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{
+        const pct=d.grossIncome>0?((ctx.parsed/d.grossIncome)*100).toFixed(1):0;
+        return ` ${ctx.label}: ${fmt(ctx.parsed)} (${pct}%)`;
+      }}}}}});
+  document.getElementById('donut-legend').innerHTML=fl.map((l,i)=>`
+    <div style="display:flex;align-items:center;gap:6px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${fc[i]};flex-shrink:0"></div>
+      <span style="color:var(--text2);font-family:'Sarabun',sans-serif">${l}</span>
+      <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--text)">${fmt(fv[i])}</span>
+    </div>`).join('');
+
+  // Bar
+  if(barChart)barChart.destroy();
+  const bCtx=document.getElementById('chartBar').getContext('2d');
+  const brackets2=[{l:'0–150K',min:0,max:150000,rate:0},{l:'150K–300K',min:150000,max:300000,rate:.05},
+    {l:'300K–500K',min:300000,max:500000,rate:.10},{l:'500K–750K',min:500000,max:750000,rate:.15},
+    {l:'750K–1M',min:750000,max:1000000,rate:.20},{l:'1M–2M',min:1000000,max:2000000,rate:.25},
+    {l:'2M–5M',min:2000000,max:5000000,rate:.30},{l:'5M+',min:5000000,max:Infinity,rate:.35}];
+  const bVals=[],bLbls=[],bColors=[];
+  for(const b of brackets2){
+    if(d.netIncome<=b.min)break;
+    const tv=Math.min(d.netIncome,b.max)-b.min;
+    const ta=Math.round(tv*b.rate);
+    bLbls.push(`${b.l}\n(${(b.rate*100).toFixed(0)}%)`);
+    bVals.push(ta);
+    bColors.push(ta>0?'#C84B2F':'#D9D5CF');
+  }
+  barChart=new Chart(bCtx,{type:'bar',data:{labels:bLbls,datasets:[{data:bVals,backgroundColor:bColors,borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${fmt(ctx.parsed.y)}`}}},
+      scales:{x:{ticks:{font:{size:9,family:'Sarabun'},color:'#6B6660'},grid:{display:false}},
+        y:{ticks:{callback:v=>'฿'+(v>=1000?(v/1000).toFixed(0)+'K':v),font:{size:9},color:'#6B6660'},grid:{color:'#F0EEE8'}}}}});
+
+  // Deduct bar
+  if(deductChart)deductChart.destroy();
+  const deItems=[
+    {l:'ส่วนตัว',v:d.personal},{l:'คู่สมรส',v:d.spouse},{l:'บุตร',v:d.children},
+    {l:'บิดา/มารดา',v:d.parent_allow},{l:'คลอดบุตร',v:d.maternity},{l:'ผู้พิการ',v:d.disabled},
+    {l:'ประกัน สค.',v:d.parent_health},{l:'ประกันสังคม',v:d.sso},{l:'ประกันชีวิต',v:d.life_ins},
+    {l:'ประกันสุขภาพ',v:d.health_ins},{l:'SSF',v:d.ssf_capped},{l:'RMF/PVD',v:d.retire_group},
+    {l:'ThaiESG',v:d.thaiesg_capped},{l:'ดอกเบี้ยบ้าน',v:d.home_interest},
+    {l:'บริจาค',v:d.donate},{l:'E-Receipt',v:d.easy_ereceipt}
+  ].filter(x=>x.v>0);
+  const dCtx2=document.getElementById('chartDeduct').getContext('2d');
+  deductChart=new Chart(dCtx2,{type:'bar',
+    data:{labels:deItems.map(x=>x.l),datasets:[{data:deItems.map(x=>x.v),backgroundColor:deItems.map((_,i)=>palette[i%palette.length]+'CC'),borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${fmt(ctx.parsed.x)}`}}},
+      scales:{x:{ticks:{callback:v=>'฿'+(v>=1000?(v/1000).toFixed(0)+'K':v),font:{size:9},color:'#6B6660'},grid:{color:'#F0EEE8'}},
+        y:{ticks:{font:{size:10,family:'Sarabun'},color:'#1A1814'},grid:{display:false}}}}});
+}
+
+// ── US Stock calc ──
+function calcUSstock(){
+  const proceeds=num('us_proceeds'),cost=num('us_cost'),fx=num('fx_rate')||35.5,other=num('us_other_income');
+  const gain=(proceeds-cost)*fx;
+  const el=document.getElementById('us-gain-result');
+  if(!proceeds&&!cost){el.innerHTML='';return;}
+  if(gain<=0){el.innerHTML=`<div class="alert alert-ok"><span class="alert-icon">✅</span><div>ขาดทุน ${fmt(Math.abs(gain))} — ไม่มีภาษีจากส่วนนี้ แต่ยังต้องยื่น ภ.ง.ด. 90</div></div>`;return;}
+  const net=Math.max(0,other-60000-Math.min(other*0.5,100000))+gain;
+  const bkts=[{max:150000,r:0},{max:300000,r:.05},{max:500000,r:.10},{max:750000,r:.15},{max:1000000,r:.20},{max:2000000,r:.25},{max:5000000,r:.30},{max:Infinity,r:.35}];
+  let tax=0,prev=0;
+  for(const b of bkts){if(net<=prev)break;tax+=(Math.min(net,b.max)-prev)*b.r;prev=b.max;}
+  el.innerHTML=`<div class="alert alert-warn"><span class="alert-icon">📋</span><div>กำไร <strong>${fmtU(proceeds-cost)}</strong> = <strong>${fmt(gain)}</strong> (อัตรา ${fx} บาท/$)<br>ต้องรวมเป็นรายได้ในการยื่น ภ.ง.ด. 90 ปีถัดไป<br>ประมาณการภาษี: <strong>${fmt(tax)}</strong></div></div>`;
+}
+
+function calcUSdiv(){
+  const div=num('us_div'),fx=num('fx_rate')||35.5,wht=div*0.15;
+  document.getElementById('us_div_wht').value=wht.toFixed(2);
+  const el=document.getElementById('us-div-result');
+  if(!div){el.innerHTML='';return;}
+  el.innerHTML=`<div class="alert alert-info"><span class="alert-icon">💡</span><div>เงินปันผล <strong>${fmtU(div)}</strong> ถูกหัก Withholding Tax 15% = <strong>${fmtU(wht)}</strong> ที่อเมริกา<br>รับสุทธิ <strong>${fmtU(div-wht)}</strong> = <strong>${fmt((div-wht)*fx)}</strong><br>ต้องนำยอดเต็ม (<strong>${fmt(div*fx)}</strong>) ไปรวมรายได้ยื่น ภ.ง.ด. 90 ด้วย</div></div>`;
+}
+
+function calcTHdiv(){
+  const div=num('th_div'),wht=div*0.10;
+  document.getElementById('th_div_wht').value=wht.toFixed(0);
+  const el=document.getElementById('th-div-result');
+  if(!div){el.innerHTML='';return;}
+  el.innerHTML=`<div class="alert alert-info"><span class="alert-icon">💡</span><div>เงินปันผล <strong>${fmt(div)}</strong> — ถูกหัก 10% = <strong>${fmt(wht)}</strong><br>สามารถเลือก<strong>ไม่นำมารวมรายได้</strong>ได้ (ถ้าอัตราภาษีส่วนบนน้อยกว่า 10%)<br>หรือนำมายื่นขอคืนภาษี ถ้าอัตราภาษีรวมต่ำกว่า 10%</div></div>`;
+}
+
+// ── Tips ──
+const tips=[
+  {icon:'🏦',title:'ประกันชีวิต + สุขภาพ',text:'ซื้อประกันชีวิตลดหย่อนได้สูงสุด 100,000 + ประกันสุขภาพ 25,000 บาท รวม 125,000 บาท',save:'ประหยัดได้สูงสุด ~31,250 บาท'},
+  {icon:'📈',title:'กองทุน SSF',text:'ลดหย่อนได้ 30% ของรายได้ สูงสุด 200,000 บาท ถือ 10 ปีไม่เสียภาษีกำไร',save:'ประหยัดได้สูงสุด ~50,000 บาท'},
+  {icon:'🌅',title:'กองทุน RMF',text:'วางแผนเกษียณ ลดหย่อนได้รวมกลุ่มเกษียณสูงสุด 500,000 บาท',save:'ประหยัดได้สูงสุด ~125,000 บาท'},
+  {icon:'🌿',title:'กองทุน ThaiESG',text:'กองทุนเพื่อความยั่งยืน ลดหย่อนได้สูงสุด 300,000 บาท ถือ 8 ปี',save:'ประหยัดได้สูงสุด ~75,000 บาท'},
+  {icon:'🏠',title:'ดอกเบี้ยบ้าน',text:'ดอกเบี้ยเงินกู้ซื้อบ้านลดหย่อนได้สูงสุด 100,000 บาทต่อปี',save:'ประหยัดได้สูงสุด ~25,000 บาท'},
+  {icon:'🧾',title:'Easy E-Receipt',text:'ช้อปสินค้า/บริการร้านที่ออก e-Receipt ผ่านระบบสรรพากร สูงสุด 50,000 บาท',save:'ประหยัดได้สูงสุด ~12,500 บาท'},
+  {icon:'👨‍👩‍👧',title:'ค่าเลี้ยงดูพ่อแม่',text:'ลดหย่อนได้คนละ 30,000 บาท/ปี สูงสุด 4 คน รวม 120,000 บาท ต้องอายุ 60+ ปี',save:'ประหยัดได้สูงสุด ~30,000 บาท'},
+  {icon:'💉',title:'ประกันสุขภาพพ่อแม่',text:'เบี้ยประกันสุขภาพของพ่อแม่ที่ไม่มีรายได้ ลดหย่อนได้สูงสุด 15,000 บาท',save:'ประหยัดได้สูงสุด ~3,750 บาท'},
+];
+document.getElementById('tips-grid').innerHTML=tips.map(t=>`
+  <div class="tip-card"><div class="tip-card-icon">${t.icon}</div><div class="tip-card-title">${t.title}</div><div class="tip-card-text">${t.text}</div><span class="tip-card-save">${t.save}</span></div>`).join('');
+</script>
+</body>
+</html>
